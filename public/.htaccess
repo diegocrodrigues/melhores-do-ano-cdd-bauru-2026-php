@@ -1,0 +1,23 @@
+# Tudo que não for um arquivo existente (css, js, imagem) cai no index.php.
+DirectoryIndex index.php
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Força HTTPS (o login do admin só funciona com ele). Atrás de proxy, olha o X-Forwarded-Proto.
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+  RewriteRule ^ index.php [L]
+</IfModule>
+
+# Os arquivos do build têm hash no nome: podem ficar no cache.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css|png|jpg|svg|woff2)$">
+    Header set Cache-Control "public, max-age=600"
+  </FilesMatch>
+</IfModule>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Guia de hospedagem (HostGator)</title>
+<style>
+@page { size: 120mm 318mm; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #000; height: 318mm; overflow: hidden; }
+body { width: 120mm; padding: 10mm 9mm; color: #fff; font: 9.4pt/1.4 "Liberation Sans", Helvetica, Arial, sans-serif; }
+li, .aviso { break-inside: avoid; }
+h1 { font-size: 17pt; line-height: 1.15; margin: 0 0 1mm; text-transform: uppercase; }
+.sub { color: #9a9a9a; margin: 0 0 4mm; font-size: 9pt; }
+h2 { font-size: 8.6pt; text-transform: uppercase; letter-spacing: .08em; color: #f5c518; margin: 4.5mm 0 2mm; }
+p { margin: 0 0 1.6mm; }
+code { font-family: "Liberation Mono", monospace; font-size: 8pt; background: #1a1a1a; padding: .3mm 1.1mm; border-radius: 1mm; }
+.passos { counter-reset: p; list-style: none; padding: 0; margin: 0; }
+.passos li { counter-increment: p; padding-left: 7mm; position: relative; margin-bottom: 2.1mm; }
+.passos li::before { content: counter(p); position: absolute; left: 0; top: .3mm; width: 4.6mm; height: 4.6mm; border-radius: 50%; background: #fff; color: #000; font-weight: 700; font-size: 8pt; text-align: center; line-height: 4.6mm; }
+.passos li b { color: #fff; }
+.stack { color: #cfcfcf; }
+ul { margin: 0; padding-left: 4.4mm; } li { margin-bottom: 1.2mm; }
+.aviso { border: .3mm solid #f5c518; background: rgba(245,197,24,.08); border-radius: 2mm; padding: 2.4mm 3.2mm; margin-top: 4mm; }
+.aviso b { color: #f5c518; }
+.mudo { color: #9a9a9a; font-size: 8.4pt; }
+</style></head><body>
+<h1>Melhores do Ano<br>CDD Bauru 2026</h1>
+<p class="sub">Como subir na HostGator (hospedagem compartilhada)</p>
+
+<p>Sistema de votação com área do admin, feito em <b>PHP</b>. Roda em qualquer plano compartilhado com <b>PHP 8.1 ou mais novo</b>. Não precisa de VPS, de Node nem de terminal. O <code>.env</code> já vem pronto.</p>
+
+<h2>Tecnologia</h2>
+<p class="stack"><b>React</b> (telas, já compiladas) · <b>PHP</b> (servidor) · <b>SQLite</b> (banco em um arquivo, votos cifrados)</p>
+
+<h2>Passo a passo (cPanel)</h2>
+<ol class="passos">
+  <li><b>Baixe o projeto.</b> No GitHub: <code>Code</code> &gt; <code>Download ZIP</code> (o repositório é privado, entre logado).</li>
+  <li><b>Envie pro servidor.</b> No <b>Gerenciador de Arquivos</b>, entre na pasta pessoal (a que tem a <code>public_html</code>, sem entrar nela). <b>Carregar</b> o ZIP, <b>Extrair</b> e renomear a pasta pra <code>melhores</code>.</li>
+  <li><b>Crie o <code>.env</code>.</b> Em <b>Configurações</b>, marque <b>Mostrar arquivos ocultos</b>. Dentro de <code>melhores</code>, copie o arquivo <code>.env.producao</code> com o nome <code>.env</code>.</li>
+  <li><b>Aponte o domínio.</b> Em <b>Domínios</b>, crie um domínio ou subdomínio (ex.: <code>votacao.seudominio.com.br</code>) com a <b>Raiz do documento</b> <code>melhores/public</code>.</li>
+</ol>
+<ol class="passos" style="counter-reset: p 4; margin-top:2mm">
+  <li><b>Escolha o PHP.</b> Em <b>Gerenciador MultiPHP</b> (ou <b>Selecionar versão do PHP</b>), ponha o domínio no <b>PHP 8.3</b>. Confira que <code>pdo_sqlite</code>, <code>openssl</code> e <code>mbstring</code> estão ativas.</li>
+  <li><b>Ative o HTTPS.</b> Em <b>Status do SSL/TLS</b>, escolha o domínio e clique em <b>Executar AutoSSL</b>. Demora alguns minutos.</li>
+  <li><b>Teste.</b> Abra <code>https://seu-dominio/api/health</code>. Tem que aparecer <code>{"ok":true}</code>.</li>
+</ol>
+<p style="margin-top:2.4mm">A votação fica em <code>/</code> e o admin em <code>/admin</code>.</p>
+
+<div class="aviso"><b>Importante</b>
+<ul style="margin-top:1.2mm">
+  <li>Sem HTTPS o login do admin não funciona.</li>
+  <li>Os votos ficam em <code>melhores/storage/votos.db</code>. Pra fazer backup, baixe esse arquivo pelo Gerenciador de Arquivos.</li>
+  <li>Guarde a <code>ENCRYPTION_KEY</code> (está no <code>.env</code>). Sem ela os votos não abrem.</li>
+  <li>O repositório é privado e tem a chave dos votos. Não dê acesso a mais ninguém.</li>
+  <li>Pra atualizar, envie os arquivos por cima, sem apagar o <code>.env</code> e a pasta <code>storage</code>.</li>
+</ul></div>
+
+<h2>Se der erro</h2>
+<ul>
+  <li>Mensagem de <b>PHP antigo</b> ou <b>extensão faltando</b>: ajuste o passo 5.</li>
+  <li><b>Servidor sem configuração</b>: o <code>.env</code> não está em <code>melhores</code> (passo 3).</li>
+  <li><b>Algo deu errado</b>: veja o <code>error_log</code> (em <b>Métricas &gt; Erros</b>).</li>
+  <li>Não deu pra apontar pra <code>public</code>? Aponte pra <code>melhores</code>, o <code>.htaccess</code> da raiz protege o resto.</li>
+</ul>
+<p class="mudo" style="margin-top:3mm">Passo a passo completo e detalhes no README do repositório.</p>
+</body></html>

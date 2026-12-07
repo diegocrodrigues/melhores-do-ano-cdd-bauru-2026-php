@@ -1,0 +1,8 @@
+node_modules
+.env
+.env.*
+!.env.example
+!.env.producao
+storage/*.db*
+.senha-*.txt
+data/membros.json

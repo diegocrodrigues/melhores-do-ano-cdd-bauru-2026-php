@@ -1,0 +1,9 @@
+# Rede de segurança: se o domínio apontar pra raiz do projeto (em vez de public/),
+# tudo é redirecionado pra public/ e app/, data/, storage/ e .env nunca são servidos.
+# O certo é apontar o domínio direto pra pasta public (veja o guia).
+Options -Indexes
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^$ public/ [L]
+  RewriteRule ^(?!public/)(.*)$ public/$1 [L]
+</IfModule>

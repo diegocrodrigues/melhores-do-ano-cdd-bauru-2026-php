@@ -1,0 +1,27 @@
+{
+  "name": "melhores-do-ano-cdd-bauru-2026-php",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Front (React) da votação. O servidor é PHP, em app/. O resultado do build fica em public/ e vai no Git.",
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "php -S localhost:3000 -t public public/index.php",
+    "dev:web": "vite",
+    "build": "node scripts/limpar-build.mjs && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^9.2.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}
