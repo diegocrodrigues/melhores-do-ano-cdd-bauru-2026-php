@@ -6,3 +6,4 @@ node_modules
 storage/*.db*
 .senha-*.txt
 data/membros.json
+!.senha-admin-producao.txt
