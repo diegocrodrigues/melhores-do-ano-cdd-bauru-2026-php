@@ -7,7 +7,18 @@ export function ErroLinha({ mensagem }: { mensagem: string }) {
   return <div role="alert">{mensagem && <div className="error"><Warn />{mensagem}</div>}</div>;
 }
 
-export function BoasVindas({ retomando, onComecar }: { retomando: boolean; onComecar: () => void }) {
+export function AvisoVotoUnico({ onEntendi }: { onEntendi: () => void }) {
+  return (
+    <section className="welcome aviso">
+      <p className="rise"><strong>Atenção:</strong> será válido somente 1 voto por pessoa, então selecione o seu nome e informe seu whatsapp corretamente.</p>
+      <div className="rise">
+        <button type="button" className="btn" autoFocus onClick={onEntendi}>Entendi</button>
+      </div>
+    </section>
+  );
+}
+
+export function BoasVindas({ retomando, onComecar, onRecomecar }: { retomando: boolean; onComecar: () => void; onRecomecar: () => void }) {
   return (
     <section className="welcome">
       <img className="hero-img rise" src="/img/boas-vindas-melhores.png" alt="" decoding="async" draggable={false} />
@@ -15,6 +26,7 @@ export function BoasVindas({ retomando, onComecar }: { retomando: boolean; onCom
       <p className="rise">Vote nas categorias e escolha os destaques do ano!</p>
       <div className="rise">
         <button type="button" className="btn" autoFocus onClick={onComecar}>{retomando ? 'Continuar' : 'Começar'}</button>
+        {retomando && <button type="button" className="btn btn-sec" onClick={onRecomecar}>Recomeçar</button>}
       </div>
       <div className="time rise"><Clock />Leva 2 min</div>
     </section>

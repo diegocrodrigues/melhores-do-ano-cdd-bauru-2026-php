@@ -48,9 +48,9 @@ function montar(array $opcoes, array $cats): array
     $api = new Api($config, $db, $votos, new Candidatos($opcoes, ['Ana // Bauru' => 'Ana Souza']), $cats, $sessao);
     return [$api, $db, $votos, $sessao];
 }
-function votoValido(array $cats, string $zap = '(14) 99999-0001', string $escolha = 'Ana // Bauru'): array
+function votoValido(array $cats, string $zap = '(14) 99999-0001', string $escolha = 'Ana // Bauru', string $nome = 'Bruno // Marília'): array
 {
-    return ['nome' => 'Bruno // Marília', 'whatsapp' => $zap, 'respostas' => array_combine(array_column($cats, 'id'), array_fill(0, count($cats), $escolha))];
+    return ['nome' => $nome, 'whatsapp' => $zap, 'respostas' => array_combine(array_column($cats, 'id'), array_fill(0, count($cats), $escolha))];
 }
 function chamar(Api $api, string $metodo, string $caminho, ?array $corpo = null, string $cookie = '', string $ip = '10.0.0.1')
 {
@@ -137,10 +137,38 @@ teste('recusa candidato fora da lista, telefone inválido e categoria faltando (
     $campos = array_keys(json_decode($r->corpo, true)['campos']);
     foreach (['nome', 'whatsapp', $cats[0]['id'], $cats[1]['id']] as $k) verdade(in_array($k, $campos, true), "faltou $k");
 });
-teste('um WhatsApp só vota uma vez, mesmo com formatação diferente (409)', function () use ($opcoes, $cats) {
+teste('a mesma pessoa não vota duas vezes, mesmo com outro WhatsApp (409 no nome)', function () use ($opcoes, $cats) {
+    [$api] = montar($opcoes, $cats);
+    igual(201, chamar($api, 'POST', '/api/votos', votoValido($cats, '(14) 99999-0001'))->status);
+    $r = chamar($api, 'POST', '/api/votos', votoValido($cats, '(14) 99999-0002'));
+    igual(409, $r->status);
+    igual(Api::MSG_NOME_JA_VOTOU, json_decode($r->corpo, true)['campos']['nome']);
+});
+teste('WhatsApp de quem já votou, usado em outro nome, diz que o número está errado (409 no whatsapp)', function () use ($opcoes, $cats) {
     [$api] = montar($opcoes, $cats);
     chamar($api, 'POST', '/api/votos', votoValido($cats, '(14) 99999-0001'));
-    igual(409, chamar($api, 'POST', '/api/votos', votoValido($cats, '14999990001'))->status);
+    $r = chamar($api, 'POST', '/api/votos', votoValido($cats, '14999990001', 'Ana // Bauru', 'Carla // Assis'));
+    igual(409, $r->status);
+    igual(Api::MSG_WHATSAPP_ERRADO, json_decode($r->corpo, true)['campos']['whatsapp']);
+});
+teste('verificar: barra nome que já votou antes de pedir o WhatsApp', function () use ($opcoes, $cats) {
+    [$api] = montar($opcoes, $cats);
+    igual(200, chamar($api, 'POST', '/api/votos/verificar', ['nome' => 'Bruno // Marília'])->status);
+    chamar($api, 'POST', '/api/votos', votoValido($cats));
+    $r = chamar($api, 'POST', '/api/votos/verificar', ['nome' => 'Bruno // Marília']);
+    igual(409, $r->status);
+    igual(Api::MSG_NOME_JA_VOTOU, json_decode($r->corpo, true)['campos']['nome']);
+    igual(200, chamar($api, 'POST', '/api/votos/verificar', ['nome' => 'Carla // Assis'])->status);
+    igual(422, chamar($api, 'POST', '/api/votos/verificar', ['nome' => 'Fulano'])->status);
+});
+teste('verificar: WhatsApp de outro voto é número errado; formato ruim é 422', function () use ($opcoes, $cats) {
+    [$api] = montar($opcoes, $cats);
+    chamar($api, 'POST', '/api/votos', votoValido($cats, '(14) 99999-0001'));
+    $r = chamar($api, 'POST', '/api/votos/verificar', ['nome' => 'Carla // Assis', 'whatsapp' => '(14) 99999-0001']);
+    igual(409, $r->status);
+    igual(Api::MSG_WHATSAPP_ERRADO, json_decode($r->corpo, true)['campos']['whatsapp']);
+    igual(422, chamar($api, 'POST', '/api/votos/verificar', ['nome' => 'Carla // Assis', 'whatsapp' => '123'])->status);
+    igual(200, chamar($api, 'POST', '/api/votos/verificar', ['nome' => 'Carla // Assis', 'whatsapp' => '(14) 99999-0003'])->status);
 });
 teste('corpo inválido ou grande demais', function () use ($opcoes, $cats) {
     [$api] = montar($opcoes, $cats);

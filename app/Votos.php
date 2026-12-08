@@ -6,7 +6,18 @@ namespace Melhores;
 use PDO;
 use PDOException;
 
-final class VotoDuplicado extends \RuntimeException
+/** Já existe voto registrado (nome ou WhatsApp repetido). */
+class VotoDuplicado extends \RuntimeException
+{
+}
+
+/** Essa pessoa (nome da lista) já votou. */
+final class NomeJaVotou extends VotoDuplicado
+{
+}
+
+/** O WhatsApp já foi usado por outro voto. Como o nome ainda não votou, é número de outra pessoa. */
+final class WhatsappJaUsado extends VotoDuplicado
 {
 }
 
@@ -17,19 +28,54 @@ final class Votos
     {
     }
 
-    /** @param array{nome:string,whatsapp:string,respostas:array<string,string>} $voto */
+    /** O nome (como está na lista de membros) já tem voto registrado? */
+    public function nomeJaVotou(string $nome): bool
+    {
+        foreach ($this->db->query('SELECT id, dados FROM votos') as $l) {
+            $v = json_decode($this->cifra->decifrar($l['dados'], 'votos.' . $l['id']), true, 8, JSON_THROW_ON_ERROR);
+            if (($v['nome'] ?? null) === $nome) return true;
+        }
+        return false;
+    }
+
+    /** Esse WhatsApp (já normalizado) já foi usado em algum voto? */
+    public function whatsappJaUsado(string $whatsapp): bool
+    {
+        $st = $this->db->prepare('SELECT 1 FROM votos WHERE eleitor = ?');
+        $st->execute([$this->impressaoWhatsapp($whatsapp)]);
+        return $st->fetchColumn() !== false;
+    }
+
+    /**
+     * Grava o voto. A conferência de nome e a gravação rodam na mesma transação, então dois envios
+     * ao mesmo tempo não passam os dois. O UNIQUE do WhatsApp continua como última barreira.
+     *
+     * @param array{nome:string,whatsapp:string,respostas:array<string,string>} $voto
+     * @throws NomeJaVotou
+     * @throws WhatsappJaUsado
+     */
     public function salvar(array $voto): void
     {
         $id = self::uuid();
         $dados = $this->cifra->cifrar(json_encode($voto, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "votos.$id");
         $criado = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.v\Z');
+        $this->db->exec('BEGIN IMMEDIATE');
         try {
+            if ($this->nomeJaVotou($voto['nome'])) throw new NomeJaVotou();
+            if ($this->whatsappJaUsado($voto['whatsapp'])) throw new WhatsappJaUsado();
             $this->db->prepare('INSERT INTO votos (id, criado_em, eleitor, dados) VALUES (?, ?, ?, ?)')
-                ->execute([$id, $criado, $this->cifra->impressao(Telefone::apenasDigitos($voto['whatsapp'])), $dados]);
-        } catch (PDOException $e) {
-            if (stripos($e->getMessage(), 'UNIQUE') !== false) throw new VotoDuplicado();
+                ->execute([$id, $criado, $this->impressaoWhatsapp($voto['whatsapp']), $dados]);
+            $this->db->exec('COMMIT');
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->exec('ROLLBACK');
+            if ($e instanceof PDOException && stripos($e->getMessage(), 'UNIQUE') !== false) throw new WhatsappJaUsado();
             throw $e;
         }
+    }
+
+    private function impressaoWhatsapp(string $whatsapp): string
+    {
+        return $this->cifra->impressao(Telefone::apenasDigitos($whatsapp));
     }
 
     /** @return list<array{id:string,criadoEm:string,nome:string,whatsapp:string,respostas:array<string,string>}> */

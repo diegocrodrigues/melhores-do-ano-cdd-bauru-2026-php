@@ -28,6 +28,7 @@ export interface Resultados { totalVotos: number; participacao: Participacao; ca
 export const api = {
   candidatos: () => chamar<Candidatos>('/api/candidatos'),
   votar: (v: Voto) => chamar<{ ok: true }>('/api/votos', { method: 'POST', body: JSON.stringify(v) }),
+  verificar: (v: { nome: string; whatsapp?: string }) => chamar<{ ok: true }>('/api/votos/verificar', { method: 'POST', body: JSON.stringify(v) }),
   sessao: () => chamar<{ ok: true }>('/api/admin/sessao'),
   entrar: (senha: string) => chamar<{ ok: true }>('/api/admin/login', { method: 'POST', body: JSON.stringify({ senha }) }),
   sair: () => chamar<{ ok: true }>('/api/admin/logout', { method: 'POST', body: '{}' }),

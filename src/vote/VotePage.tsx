@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { burst } from '../confetti.ts';
 import { ChevronDown, ChevronUp } from './icons.tsx';
-import { Agradecimento, BoasVindas, Confirmacao, Indisponivel, TelaPergunta } from './Screens.tsx';
+import { Agradecimento, AvisoVotoUnico, BoasVindas, Confirmacao, Indisponivel, TelaPergunta } from './Screens.tsx';
 import { Stage } from './Stage.tsx';
-import { useVote, type Vote } from './useVote.ts';
+import { AVISO, useVote, type Vote } from './useVote.ts';
 import '../styles/form.css';
 
 const digitando = (t: HTMLElement) => ['input', 'textarea'].includes(t.tagName.toLowerCase());
@@ -13,7 +13,7 @@ function teclado(e: KeyboardEvent, v: Vote) {
   if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
   const n = v.perguntas.length;
   const alvo = e.target as HTMLElement;
-  if (v.idx === -1) { if (e.key === 'Enter') { e.preventDefault(); v.comecar(); } return; }
+  if (v.idx < 0) { if (e.key === 'Enter') { e.preventDefault(); if (v.idx === -1) v.comecar(); else v.entender(); } return; }
   if (v.idx > n) return;
   if (v.idx === n) {
     if (e.key === 'Enter' && alvo.tagName.toLowerCase() !== 'button') { e.preventDefault(); void v.enviar(); }
@@ -62,7 +62,8 @@ export default function VotePage() {
       </div>
 
       <Stage screenKey={'s' + idx} dir={v.dir}>
-        {idx === -1 && <BoasVindas retomando={v.retomando} onComecar={v.comecar} />}
+        {idx === AVISO && <AvisoVotoUnico onEntendi={v.entender} />}
+        {idx === -1 && <BoasVindas retomando={v.retomando} onComecar={v.comecar} onRecomecar={v.recomecar} />}
         {p && idx >= 0 && idx < n && <TelaPergunta v={v} p={p} indice={idx} />}
         {idx === n && <Confirmacao v={v} />}
         {idx === n + 1 && <Agradecimento />}

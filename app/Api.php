@@ -9,6 +9,8 @@ use PDO;
 final class Api
 {
     private const MAX_CORPO = 20 * 1024;
+    public const MSG_NOME_JA_VOTOU = 'Essa pessoa já votou... Se for um engano, chama o Dieguito.';
+    public const MSG_WHATSAPP_ERRADO = 'Esse número já votou... se for engano, chama o Dieguito';
 
     /** @param list<array{id:string,titulo:string,descricao:string}> $categorias */
     public function __construct(
@@ -42,6 +44,9 @@ final class Api
             case 'POST /api/votos':
                 if (!$limite->permitir('votos', $q->ip, 60, 20)) return Resposta::erro(429, 'Muitas tentativas. Aguarda um pouco.');
                 return $this->votar($q);
+            case 'POST /api/votos/verificar':
+                if (!$limite->permitir('verificar', $q->ip, 60, 60)) return Resposta::erro(429, 'Muitas tentativas. Aguarda um pouco.');
+                return $this->verificar($q);
             case 'POST /api/admin/login':
                 if (!$limite->permitir('login', $q->ip, 600, 8)) return Resposta::erro(429, 'Muitas tentativas. Aguarda um pouco e tenta de novo.');
                 return $this->entrar($q);
@@ -83,10 +88,34 @@ final class Api
         if (isset($r['campos'])) return Resposta::erro(422, 'Confere as respostas.', ['campos' => (object) $r['campos']]);
         try {
             $this->votos->salvar($r['voto']);
-        } catch (VotoDuplicado) {
-            return Resposta::erro(409, 'Esse WhatsApp já registrou um voto.');
+        } catch (NomeJaVotou) {
+            return Resposta::erro(409, self::MSG_NOME_JA_VOTOU, ['campos' => (object) ['nome' => self::MSG_NOME_JA_VOTOU]]);
+        } catch (WhatsappJaUsado) {
+            return Resposta::erro(409, self::MSG_WHATSAPP_ERRADO, ['campos' => (object) ['whatsapp' => self::MSG_WHATSAPP_ERRADO]]);
         }
         return Resposta::json(201, ['ok' => true]);
+    }
+
+    /**
+     * Confere antes do fim do formulário, pra não deixar a pessoa votar em tudo pra só então barrar.
+     * Primeiro o nome (já votou?). Com o WhatsApp junto, confere o formato e se o número é de outro voto.
+     */
+    private function verificar(Requisicao $q): Resposta
+    {
+        $b = json_decode($q->corpo, true);
+        if (!is_array($b) || !is_string($b['nome'] ?? null) || strlen($b['nome']) > 200
+            || (isset($b['whatsapp']) && (!is_string($b['whatsapp']) || strlen($b['whatsapp']) > 30))) {
+            return Resposta::erro(400, 'Dados inválidos.');
+        }
+        $nome = trim($b['nome']);
+        if (!in_array($nome, $this->candidatos->opcoes, true)) return Resposta::erro(422, 'Confere as respostas.', ['campos' => (object) ['nome' => 'Escolhe o seu nome na lista']]);
+        if ($this->votos->nomeJaVotou($nome)) return Resposta::erro(409, self::MSG_NOME_JA_VOTOU, ['campos' => (object) ['nome' => self::MSG_NOME_JA_VOTOU]]);
+        if (isset($b['whatsapp'])) {
+            $tel = Telefone::validar($b['whatsapp']);
+            if ($tel === null) return Resposta::erro(422, 'Confere as respostas.', ['campos' => (object) ['whatsapp' => 'Confere o telefone: DDD + número, tipo (14) 99999-9999']]);
+            if ($this->votos->whatsappJaUsado($tel)) return Resposta::erro(409, self::MSG_WHATSAPP_ERRADO, ['campos' => (object) ['whatsapp' => self::MSG_WHATSAPP_ERRADO]]);
+        }
+        return Resposta::json(200, ['ok' => true]);
     }
 
     /**
